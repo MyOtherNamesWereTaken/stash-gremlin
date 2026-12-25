@@ -1,0 +1,20 @@
+# Once an hour: poe.ninja's prices into one file on the branch "prices", which every Stash Gremlin reads.
+name: prices
+on:
+  schedule: [{ cron: "23 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: git fetch --depth 1 origin prices && git show FETCH_HEAD:prices.json > /tmp/old.json || true
+      - run: node prices.mjs /tmp/prices.json /tmp/old.json
+      - name: One commit, no history
+        run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan new && git rm -rfq . && cp /tmp/prices.json . && git add prices.json
+          git commit -qm "Prices" && git push -f origin new:prices
