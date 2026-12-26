@@ -8,7 +8,7 @@ It also has your next upgrades in order, a guide through the campaign, prices fr
 
 ## Get it
 
-1. **[Download the installer](https://github.com/MyOtherNamesWereTaken/stash-gremlin/releases/download/v5.0.1/Stash-Gremlin-Setup-5.0.1.exe)** and open it.
+1. **[Download the installer](https://github.com/MyOtherNamesWereTaken/stash-gremlin/releases/latest/download/Stash-Gremlin-Setup.exe)** and open it.
 2. Windows says it doesn't know the app, because it isn't signed. Click **More info**, then **Run anyway**.
 3. The app asks who you play and shows you an example. New versions come by themselves.
 
