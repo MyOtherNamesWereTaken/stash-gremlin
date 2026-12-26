@@ -19,4 +19,4 @@ It also has your next upgrades in order, a guide through the campaign, prices fr
 - It's free, and it isn't open source: [what you may do with it](LICENSE).
 - What changed in each version: [Releases](../../releases). The prices are looked up about every 13 minutes, on the branch `prices`. The same job reads GGG's posts on Steam, so the app knows when a stash tab sale is on.
 
-This product isn't affiliated with or endorsed by Grinding Gear Games in any way, nor with Valve or Steam.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. It has nothing to do with Valve or Steam either.
