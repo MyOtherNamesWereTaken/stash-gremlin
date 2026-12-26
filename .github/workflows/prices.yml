@@ -1,20 +1,41 @@
-# Once an hour: poe.ninja's prices into one file on the branch "prices", which every Stash Gremlin reads.
+# poe.ninja's prices in one file on the branch "prices", which every Stash Gremlin reads. A round about every 13 minutes:
+# GitHub's own timer comes late or not at all, so each round starts the next one after a pause. The timer is only the spare.
 name: prices
 on:
   schedule: [{ cron: "23 * * * *" }]
   workflow_dispatch:
-permissions: { contents: write }
-concurrency: prices
+permissions: { contents: write, actions: write }
 jobs:
   prices:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: prices
     steps:
       - uses: actions/checkout@v5
-      - run: git fetch --depth 1 origin prices && git show FETCH_HEAD:prices.json > /tmp/old.json || true
-      - run: node prices.mjs /tmp/prices.json /tmp/old.json
-      - name: One commit, no history
+      - name: The last prices
         run: |
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan new && git rm -rfq . && cp /tmp/prices.json . && git add prices.json
-          git commit -qm "Prices" && git push -f origin new:prices
+          mkdir -p /tmp/old && git fetch --depth 1 origin prices && for f in prices.json etags.json; do git show "FETCH_HEAD:$f" > "/tmp/old/$f" || rm -f "/tmp/old/$f"; done || true
+      - run: node prices.mjs /tmp/new /tmp/old
+      - name: One commit, no history, and only when something changed
+        run: |
+          if [ -f /tmp/new/prices.json ]; then
+            git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout --orphan new && git rm -rfq . && cp /tmp/new/*.json . && git add prices.json etags.json
+            git commit -qm "Prices" && git push -f origin new:prices
+          fi
+  again:
+    needs: prices
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: { name: pause, deployment: false }
+    concurrency: { group: again, cancel-in-progress: true }
+    steps:
+      - name: The next round, 12 minutes after this one began at the earliest
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          began=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          left=$(( $(date -d "$began" +%s) + 720 - $(date +%s) ))
+          if [ "$left" -gt 0 ]; then sleep "$left"; fi
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/prices.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$newest" = "$GITHUB_RUN_ID" ]; then gh workflow run prices.yml -R "$GITHUB_REPOSITORY" --ref main; else echo "A newer round goes on"; fi
