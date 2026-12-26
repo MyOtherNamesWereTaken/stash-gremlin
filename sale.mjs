@@ -1,7 +1,8 @@
-// Writes sale.json: whether GGG has a stash tab sale running, from its posts on Steam's public news feed (documented by Valve, no key needed).
+// Writes news.json (news.mjs) and sale.json: whether GGG has a stash tab sale running, from its posts on Steam's public news feed (documented by Valve, no key needed).
 // Only what a post says: without a clear end date there is none in the file. Runs on GitHub next to prices.mjs. No keys, no secrets.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { newsIn } from './news.mjs';
 
 /** Both games: the tabs count for both, and the post is sometimes only in one feed. */
 export const GAMES = [2694490, 238960];
@@ -34,12 +35,16 @@ export function saleIn(posts, now = Date.now()) {
 /** node sale.mjs <new folder> <old folder>. The file is new when something changed, or every six hours, so that the app sees that somebody still looks. */
 if (process.argv[1] && import.meta.url.endsWith('sale.mjs') && process.argv[1].endsWith('sale.mjs')) {
   const [, , out = 'new', from = 'old'] = process.argv, now = Date.now();
-  let old = null; try { old = JSON.parse(readFileSync(join(from, 'sale.json'), 'utf8')); } catch { /* the first time */ }
+  const read = name => { try { return JSON.parse(readFileSync(join(from, name), 'utf8')); } catch { return null; } }, old = read('sale.json'), was = read('news.json');
   const posts = [];
   for (const app of GAMES) { const r = await fetch(FEED(app), { headers: { 'User-Agent': `StashGremlin-prices/1 (+https://github.com/${process.env.GITHUB_REPOSITORY ?? 'stash-gremlin'})` }, signal: AbortSignal.timeout(20_000) }); if (!r.ok) throw new Error(`Steam answered ${r.status}`); posts.push(...((await r.json())?.appnews?.newsitems ?? []).map(p => ({ ...p, appid: app }))); }
   if (!posts.length) throw new Error('Steam gave no posts');
   const found = saleIn(posts, now), kept = now - Date.parse(old?.last ?? '') < OLD ? old.last : null, last = found.last ?? kept, same = old && JSON.stringify([old.sale, old.last, old.seen]) === JSON.stringify([found.sale, last, found.seen]);
   if (!same || now - Date.parse(old.at) > 6 * 3_600_000) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, 'sale.json'), JSON.stringify({ v: 1, at: new Date(now).toISOString(), sale: found.sale, last, seen: found.seen, posts: posts.length, newest: new Date(Math.max(...posts.map(p => p.date)) * 1000).toISOString(), named: posts.filter(p => /sale|stash/i.test(p.title ?? '')).slice(0, 8).map(p => `${new Date(p.date * 1000).toISOString().slice(0, 10)} ${plain(p.title).trim().slice(0, 80)}`) })); }
+  // The same posts as a list of news and events (news.mjs), a file of its own by the same rule.
+  const news = newsIn(posts, now);
+  if (!was || JSON.stringify(was.posts) !== JSON.stringify(news) || now - Date.parse(was.at) > 6 * 3_600_000) { mkdirSync(out, { recursive: true }); writeFileSync(join(out, 'news.json'), JSON.stringify({ v: 1, at: new Date(now).toISOString(), posts: news })); }
+  console.log(`${news.length} posts for the news, ${news.filter(p => p.starts || p.ends).length} with a date`);
   console.log(posts.filter(p => /sale|stash/i.test(p.title ?? '')).slice(0, 12).map(p => `${new Date(p.date * 1000).toISOString().slice(0, 10)} ${p.appid} ${p.title}`).join('\n'));
   console.log(`${posts.length} posts, ${found.seen} about a sale. ${found.sale ? `A sale is on${found.sale.ends ? `, until ${found.sale.ends}` : ', no end named'}` : 'No sale'}. The last one ended ${last ?? 'at an unknown time'}.`);
 }

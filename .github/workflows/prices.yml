@@ -14,9 +14,9 @@ jobs:
       - uses: actions/checkout@v5
       - name: The last prices
         run: |
-          mkdir -p /tmp/old && git fetch --depth 1 origin prices && for f in prices.json etags.json sale.json; do git show "FETCH_HEAD:$f" > "/tmp/old/$f" || rm -f "/tmp/old/$f"; done || true
+          mkdir -p /tmp/old && git fetch --depth 1 origin prices && for f in prices.json etags.json sale.json news.json; do git show "FETCH_HEAD:$f" > "/tmp/old/$f" || rm -f "/tmp/old/$f"; done || true
       - run: node prices.mjs /tmp/new /tmp/old
-      - name: Stash tab sale, from the news on Steam
+      - name: Stash tab sale, news and events, from the posts on Steam
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: node sale.mjs /tmp/new /tmp/old
