@@ -14,13 +14,19 @@ jobs:
       - uses: actions/checkout@v5
       - name: The last prices
         run: |
-          mkdir -p /tmp/old && git fetch --depth 1 origin prices && for f in prices.json etags.json; do git show "FETCH_HEAD:$f" > "/tmp/old/$f" || rm -f "/tmp/old/$f"; done || true
+          mkdir -p /tmp/old && git fetch --depth 1 origin prices && for f in prices.json etags.json sale.json; do git show "FETCH_HEAD:$f" > "/tmp/old/$f" || rm -f "/tmp/old/$f"; done || true
       - run: node prices.mjs /tmp/new /tmp/old
+      - name: Stash tab sale, from the news on Steam
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node sale.mjs /tmp/new /tmp/old
       - name: One commit, no history, and only when something changed
+        if: ${{ !cancelled() }}
         run: |
-          if [ -f /tmp/new/prices.json ]; then
+          if [ -d /tmp/new ] && { [ -f /tmp/old/prices.json ] || [ -f /tmp/new/prices.json ]; }; then
+            cp -n /tmp/old/*.json /tmp/new/ || true
             git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git checkout --orphan new && git rm -rfq . && cp /tmp/new/*.json . && git add prices.json etags.json
+            git checkout --orphan new && git rm -rfq . && cp /tmp/new/*.json . && git add ./*.json
             git commit -qm "Prices" && git push -f origin new:prices
           fi
   again:
