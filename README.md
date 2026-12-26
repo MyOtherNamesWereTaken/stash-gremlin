@@ -16,6 +16,7 @@ It also has your next upgrades in order, a guide through the campaign, prices fr
 
 - It reads your clipboard only when you press one of its two hotkeys, and the game's log file. It never touches the game.
 - Your builds, lists and notes stay on your PC.
+- It's free, and it isn't open source: [what you may do with it](LICENSE).
 - What changed in each version: [Releases](../../releases). The prices are looked up about every 13 minutes, on the branch `prices`.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
